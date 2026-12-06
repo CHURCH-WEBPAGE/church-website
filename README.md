@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Foursquare Gospel Church VGC website
 
-## Getting Started
+The church website ([4sqrvgc.org](https://4sqrvgc.org)), built with Next.js (App
+Router), React and Tailwind CSS.
 
-First, run the development server:
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # then fill in GOOGLE_API_KEY
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script              | What it does                    |
+| ------------------- | ------------------------------- |
+| `npm run dev`       | Start the dev server            |
+| `npm run build`     | Production build                |
+| `npm start`         | Serve the production build      |
+| `npm run typecheck` | Type-check the project          |
+| `npm run format`    | Format everything with Prettier |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Name                 | Used by         | Notes                                               |
+| -------------------- | --------------- | --------------------------------------------------- |
+| `GOOGLE_API_KEY`     | Events, Sermons | Needs Calendar API and YouTube Data API v3 enabled. |
+| `GOOGLE_CALENDAR_ID` | Events          | The church's public Google Calendar.                |
+| `YOUTUBE_CHANNEL_ID` | Sermons         | The church's YouTube channel.                       |
+| `SITE_URL`           | Link previews   | Optional. Defaults to `https://4sqrvgc.org`.        |
 
-## Learn More
+These are read on the server only. Events and Sermons refresh at most once an
+hour. If the variables are missing, those pages show a friendly fallback message
+instead of failing.
 
-To learn more about Next.js, take a look at the following resources:
+## Editing content
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Most text lives in plain data files, so routine updates don't need any component
+changes:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `lib/site.ts`: address, phone numbers, email, social links, service times,
+  navigation.
+- `lib/content/about.ts`: church leadership, the 22 tenets, Foursquare symbols,
+  testimonies, giving FAQs.
+- `lib/content/ministries.tsx`: every ministry and department page
+  (`/ministries/[slug]`), plus the "Other departments" list.
+- `lib/content/events.ts`: featured events with flyers (see below).
 
-## Deploy on Vercel
+Images are in `public/images/`. Gallery photos are numbered files in
+`public/images/gallery/<folder>/`; the photo count for each page is set in
+`lib/content/ministries.tsx`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Events
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Events come from two places and are merged, soonest first:
+
+1. **Featured events** in `lib/content/events.ts`, for anything with a flyer
+   (concerts, special Sundays). Each gets its own page at `/events/<slug>`. Put
+   the flyer in `public/images/events/` and copy an existing entry.
+2. **Google Calendar** events, which appear automatically.
+
+Upcoming events appear on `/events`, in the homepage events section and in the
+banner that slides in at the bottom right of the homepage once a visitor scrolls
+past the hero. Visitors can close the banner; it stays closed for the rest of
+their visit. Events drop out of all three once they finish.
+
+## Live stream
+
+"Online" in the menu opens the church's YouTube streams page. While the church
+is live, the site shows **LIVE · Join Live Stream** in the header, a "Live now"
+link in the header's top bar, and a live card in the homepage corner banner. It
+treats the church as live when either:
+
+- YouTube shows the channel is streaming (checked once a minute through
+  `/api/live`, which reads the channel's public live page; no API quota), or
+- a weekly service in `lib/site.ts` or a featured event is under way, from 10
+  minutes before its start.
+
+## Link previews
+
+Every page sets its own title, description and preview image (see
+`lib/metadata.ts`), so shared links show a card on WhatsApp, Facebook, X and
+LinkedIn. Preview images are 1200×630 JPEGs in `public/images/share/`, kept
+under ~300 KB because WhatsApp skips larger ones. For a featured event, set
+`shareImage` to such a card; without one, its flyer is used. Previews only work
+from the live site, since the apps fetch the image from the public address.
+
+## Forms
+
+The contact, volunteer, new member, new convert and prayer request forms submit
+to [staticforms.xyz](https://www.staticforms.xyz) and are emailed to the church
+office. The access key is in `lib/site.ts`.
+
+## Old URLs
+
+Paths from the previous version of the site (for example `/women-ministry`,
+`/prayers`) permanently redirect to their new `/ministries/...` pages. See
+`next.config.ts`.
