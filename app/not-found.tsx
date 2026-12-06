@@ -8,7 +8,6 @@ export default function NotFound() {
       title='We couldn’t find that page'
       subtitle='It may have moved when we updated our website.'
       image='/images/backgrounds/ministries-hero.jpg'
-      countdown={false}
     >
       <Link href='/' className='btn-gold mt-10'>
         Back to home
